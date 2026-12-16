@@ -38,8 +38,21 @@ test.describe('Test Suite - Transfer', () => {
       return await transfer.inputDestination.inputValue()
     }).toBe(user.receiverChain)
 
-    await transfer.inputAmount.fill(transferData.amount)
-    await transfer.inputMemo.fill(transferData.memo)
+    // the transfer form re-renders after the destination is accepted, which can
+    // discard a value that was just typed - re-fill until it sticks
+    await expect.poll(async () => {
+      await transfer.inputAmount.fill(transferData.amount)
+      return await transfer.inputAmount.inputValue()
+    }).toBe(transferData.amount)
+
+    await expect.poll(async () => {
+      await transfer.inputMemo.fill(transferData.memo)
+      return await transfer.inputMemo.inputValue()
+    }).toBe(transferData.memo)
+
+    // the button stays disabled while the form is incomplete or the fee is still
+    // being estimated, so wait it out here rather than inside a blind click retry
+    await expect(transfer.buttonConfirmTransfer).toBeEnabled()
     await transfer.buttonConfirmTransfer.click()
     await transfer.dialogTransfer.waitFor({ state: 'hidden' })
 
